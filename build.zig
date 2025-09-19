@@ -33,24 +33,27 @@ fn add_example(
     b: *std.Build,
     name: []const u8,
     target: std.Build.ResolvedTarget,
-    optimize: std.builtin.Mode,
+    optimize: std.builtin.OptimizeMode,
     tardy_module: *std.Build.Module,
     secsock_module: *std.Build.Module,
 ) void {
-    const example = b.addExecutable(.{
-        .name = b.fmt("{s}", .{name}),
+    const example_mod = b.createModule(.{
         .root_source_file = b.path(b.fmt("examples/{s}/main.zig", .{name})),
         .target = target,
         .optimize = optimize,
-        .strip = false,
+    });
+
+    const example = b.addExecutable(.{
+        .name = b.fmt("{s}", .{name}),
+        .root_module = example_mod,
     });
 
     if (target.result.os.tag == .windows) {
         example.linkLibC();
     }
 
-    example.root_module.addImport("tardy", tardy_module);
-    example.root_module.addImport("secsock", secsock_module);
+    example_mod.addImport("tardy", tardy_module);
+    example_mod.addImport("secsock", secsock_module);
     const install_artifact = b.addInstallArtifact(example, .{});
     b.getInstallStep().dependOn(&install_artifact.step);
 
